@@ -17,10 +17,16 @@
       <div id="splash">
         <h1>Connections</h1>
         <h2 id="splashH2">Group words that share a common threads.</h2>
-        <button id="playButton" onClick="startPuzzle()">Play</button>
-        <p id="splashDate">December 8, 2026</p>
-        <p id="splashNumber">No. 1</p>
-        <p id="splashAuthor">By Joshua Withey</p>
+        <button
+          class="controlButton solid"
+          id="playButton"
+          onClick="startPuzzle()"
+        >
+          Play
+        </button>
+        <span id="splashDate">December 8, 2026</span>
+        <span id="splashNumber">No. 1</span>
+        <span id="splashAuthor">By Joshua Withey</span>
       </div>
       <div id="puzzlePage">
         <div class="popupContainer">
@@ -32,15 +38,50 @@
           <p>Mistakes Remaining: <span id="lives"></span></p>
         </div>
         <div class="controlButtons">
-          <button id="shuffleButton" onclick="shuffle()">Shuffle</button>
-          <button id="deselectButton" disabled onclick="deselectAll()">
+          <button class="controlButton" id="shuffleButton" onclick="shuffle()">
+            Shuffle
+          </button>
+          <button
+            class="controlButton"
+            id="deselectButton"
+            disabled
+            onclick="deselectAll()"
+          >
             Deselect All
           </button>
-          <button id="submitButton" disabled onclick="submit()">Submit</button>
-          <button id="resultsButton">View Results</button>
+          <button
+            class="controlButton"
+            id="submitButton"
+            disabled
+            onclick="submit()"
+          >
+            Submit
+          </button>
+          <button
+            class="controlButton"
+            id="resultsButton"
+            onclick="showResults()"
+          >
+            View Results
+          </button>
         </div>
       </div>
-      <div id="resultsPage"></div>
+      <div class="hidden" id="resultsPage">
+        <div class="resultsTop">
+          <a onclick="backToPuzzle()">Back to puzzle &times;</a>
+        </div>
+        <div class="resultsBottom">
+          <h1 id="resultsH1">Great!</h1>
+          <hr />
+          <div id="resultsTable"></div>
+          <button class="controlButton solid" onclick="share()">
+            Share Your Results
+          </button>
+          <button class="controlButton" onclick="resetPuzzle()">
+            Reset Puzzle
+          </button>
+        </div>
+      </div>
     </main>
     <script src="script.js"></script>
   </body>

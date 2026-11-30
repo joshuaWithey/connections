@@ -50,6 +50,7 @@ combinedAnswers.forEach((answer, index) => {
 });
 
 const splashPage = document.getElementById("splash");
+const resultsPage = document.getElementById("resultsPage");
 const shuffleButton = document.getElementById("shuffleButton");
 const submitButton = document.getElementById("submitButton");
 const deselectButton = document.getElementById("deselectButton");
@@ -73,7 +74,6 @@ if (lives === 0 || solved === true) {
   mistakesGroup.style.display = "none";
 }
 
-
 const livesSpan = document.getElementById("lives");
 for (let i = 0; i < lives; i++) {
   const circleSvg = document.createElementNS(svgNS, "svg");
@@ -92,6 +92,16 @@ function startPuzzle() {
   splashPage.classList.add("hidden");
 }
 
+function backToPuzzle() {
+  splashPage.classList.add("hidden");
+  resultsPage.classList.add("hidden");
+}
+
+function showResults() {
+  splashPage.classList.add("hidden");
+  resultsPage.classList.remove("hidden");
+}
+
 function tileRelease() {
   if (selected.length === 4) {
     // Get all elements that aren't selected and make them non clickable
@@ -108,10 +118,10 @@ function tileRelease() {
     });
   }
   if (selected.length === 4) {
-    submitButton.classList.add("available");
+    submitButton.classList.add("solid");
     submitButton.disabled = false;
   } else {
-    submitButton.classList.remove("available");
+    submitButton.classList.remove("solid");
     submitButton.disabled = true;
   }
   deselectButton.disabled = selected.length === 0;
@@ -237,7 +247,7 @@ async function submit() {
   }
   lives--;
   livesSpan.removeChild(livesSpan.firstElementChild);
-  submitButton.classList.remove("available");
+  submitButton.classList.remove("solid");
   if (lives === 0) {
     puzzleLost();
   }
@@ -275,10 +285,12 @@ async function moveSuccesfulAnswer(answerGroup) {
   categoryContainer.classList.add("categoryContainer");
   categoryContainer.style.height = `${allTiles[0].offsetHeight - 5}px`;
   const categoryText = document.createElement("p");
-  categoryText.innerHTML = answerGroup.name;
+  categoryText.innerHTML = answerGroup.name.toUpperCase();
+  categoryText.classList.add("categoryHeading");
   categoryContainer.append(categoryText);
   const categoryAnswers = document.createElement("p");
-  categoryAnswers.innerHTML = `${answerGroup.answers[0]}, ${answerGroup.answers[1]}, ${answerGroup.answers[2]}, ${answerGroup.answers[3]}`;
+  categoryAnswers.innerHTML = `${answerGroup.answers[0].toUpperCase()}, ${answerGroup.answers[1].toUpperCase()}, ${answerGroup.answers[2].toUpperCase()}, ${answerGroup.answers[3].toUpperCase()}`;
+  categoryAnswers.classList.add("categoryAnswers");
   categoryContainer.append(categoryAnswers);
 
   // Delete the completed tiles

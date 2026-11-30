@@ -13,8 +13,8 @@ textarea {
   position: fixed;
   inset: 0;
   /* Shorthand for top: 0, right: 0, bottom: 0, left: 0 */
-  background-color: #ba81c5;
-  color: #fff;
+  background-color: rgb(179, 167, 254);
+  color: #121212;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -25,8 +25,26 @@ textarea {
     visibility 0.6s ease;
 }
 
-#splash h2 {
+h1 {
+  font-size: 3em;
+  margin: 0px;
+  margin-bottom: 4px;
+  font-weight: 700;
   text-align: center;
+}
+
+hr {
+  border: 0;
+  border-bottom: 1px solid #121212;
+  margin: 1em 0px;
+  width: 100%;
+}
+
+#splash h2 {
+  font-size: 1.5em;
+  font-weight: 500;
+  text-align: center;
+  margin: 0px 0px 32px 0px;
 }
 
 /* Class added by JS to hide the splash screen */
@@ -34,6 +52,49 @@ textarea {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+#splashDate {
+  margin-top: 1em;
+  font-weight: 600;
+  font-size: 1em;
+}
+#splashNumber,
+#splashAuthor {
+  font-size: 0.875em;
+  font-weight: 500;
+}
+
+#resultsPage {
+  position: fixed;
+  inset: 0;
+  padding: 1em;
+  background-color: #f8f8f8;
+  color: #121212;
+  display: flex;
+  flex-direction: column;
+  z-index: 9999;
+  transition:
+    opacity 0.6s ease,
+    visibility 0.6s ease;
+}
+/* Class added by JS to hide the splash screen */
+#resultsPage.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.resultsTop {
+  display: flex;
+  flex-direction: row;
+  justify-content: end;
+}
+.resultsBottom {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 90vh;
 }
 .blurb {
   text-align: center;
@@ -46,11 +107,13 @@ textarea {
 }
 .buttonContainer {
   width: 25%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 2 / 1;
   display: flex;
 }
 .buttonTile {
   margin: 5px;
+  font-weight: 700;
+  font-size: 1em;
   flex: 1;
   transition:
     background-color 0.4s ease,
@@ -73,17 +136,47 @@ textarea {
   text-align: center;
   margin: 5px;
   border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.categoryContainer p {
+  margin: 0;
+}
+.categoryHeading {
+  font-weight: 700;
+}
+.categoryAnswers {
+  font-weight: 400;
 }
 
-.controlButtons button {
+.controlButton {
+  background: none;
   border-width: 1px;
   border-style: solid;
-  background: none;
-  border-color: #121212;
-  border-radius: 15px;
   margin-inline: 8px;
-  padding: 4px;
   padding-inline: 8px;
+  min-width: 150px;
+  height: 3em;
+  border-radius: 1.5em;
+  font-size: 1em;
+  font-weight: 600;
+  margin-top: 1em;
+}
+
+.controlButton.solid {
+  background: #121212;
+  color: #f8f8f8;
+}
+
+.controlButtons {
+  display: flex;
+  justify-content: center;
+}
+
+.solid:disabled {
+  color: #f8f8f8;
 }
 
 .controlButtons button:disabled {
@@ -97,18 +190,9 @@ textarea {
   color: #5a594e;
 }
 
-.controlButtons {
-  display: flex;
-  justify-content: center;
-}
-
-.controlButtons .available {
-  background-color: #121212;
-  color: #f8f8f8;
-}
-
-.controlButtons .available:disabled {
-  color: #f8f8f8;
+#puzzlePage {
+  margin: 24px auto;
+  max-width: 650px;
 }
 
 .yellow {
@@ -148,4 +232,18 @@ textarea {
 }
 #resultsButton {
   display: none;
+}
+
+.resultsTop a {
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .buttonContainer {
+    aspect-ratio: 1 / 1;
+  }
+  .controlButtons .controlButton {
+    margin-inline: 2px;
+    min-width: 5.5em;
+  }
 }
