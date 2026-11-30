@@ -21,6 +21,20 @@ const data = {
   ],
 };
 
+const state = {
+  lives: 4,
+  correctGuesses: 0,
+  attemptedAnswers: [],
+  solved: false,
+  selected: [],
+  currentRow: 0,
+};
+
+function setState(newState) {
+  Object.assign(state, newState);
+  renderPage();
+}
+
 // Combine all answers and permutate
 const combinedAnswers = [
   ...data.groups[0].answers,
@@ -58,35 +72,53 @@ const resultsButton = document.getElementById("resultsButton");
 const popup = document.getElementById("popup");
 let allTiles = document.querySelectorAll(".buttonTile");
 const mistakesGroup = document.getElementById("mistakesGroup");
-
-const selected = [];
-let currentRow = 0;
-let lives = 0;
-const attemptedAnswers = [];
-let solved = false;
-
-// Set item visibility based on the loaded state
-if (lives === 0 || solved === true) {
-  shuffleButton.style.display = "none";
-  submitButton.style.display = "none";
-  deselectButton.style.display = "none";
-  resultsButton.style.display = "block";
-  mistakesGroup.style.display = "none";
-}
+const splashH2 = document.getElementById("splashH2");
 
 const livesSpan = document.getElementById("lives");
-for (let i = 0; i < lives; i++) {
-  const circleSvg = document.createElementNS(svgNS, "svg");
-  circleSvg.setAttribute("width", "15");
-  circleSvg.setAttribute("height", "10");
-  const circle = document.createElementNS(svgNS, "circle");
-  circle.setAttribute("cx", "5");
-  circle.setAttribute("cy", "5");
-  circle.setAttribute("r", "5");
-  circle.setAttribute("fill", "#5a594e");
-  circleSvg.append(circle);
-  livesSpan.append(circleSvg);
+
+const lifeDotTemplate = `
+  <svg width="15" height="10" aria-hidden="true">
+    <circle cx="5" cy="5" r="5" fill="#5a594e"></circle>
+  </svg>
+`;
+
+function renderPage() {
+  if (state.correctGuesses !== 0) {
+    splashH2.innerText = `You have ${state.correctGuesses}/4 categories. Keep going!`;
+  }
+  // Lives
+  livesSpan.innerHTML = Array.from(
+    { length: state.lives },
+    () => lifeDotTemplate,
+  ).join("");
+  // Buttons
+  shuffleButton.classList.toggle("hidden", state.lives === 0 || state.solved);
+  submitButton.classList.toggle("hidden", state.lives === 0 || state.solved);
+  deselectButton.classList.toggle("hidden", state.lives === 0 || state.solved);
+  mistakesGroup.classList.toggle("hidden", state.lives === 0 || state.solved);
+  resultsButton.classList.toggle(
+    "hidden",
+    !(state.lives === 0 || state.solved),
+  );
+  if (state.selected.length === 4) {
+    // Get all elements that aren't selected and make them non clickable
+    const unClickedTiles = document.querySelectorAll(
+      ".buttonTile:not(.selected)",
+    );
+    for (tile of unClickedTiles) {
+      tile.disabled = true;
+    }
+  } else {
+    // Make all in play tiles clickable again
+    allTiles.forEach((tile) => {
+      tile.disabled = false;
+    });
+  }
+  submitButton.classList.toggle("solid", state.selected.length === 4);
+  submitButton.disabled = state.selected.length !== 4;
+  deselectButton.disabled = state.selected.length === 0;
 }
+renderPage();
 
 function startPuzzle() {
   splashPage.classList.add("hidden");
@@ -103,44 +135,22 @@ function showResults() {
 }
 
 function tileRelease() {
-  if (selected.length === 4) {
-    // Get all elements that aren't selected and make them non clickable
-    const unClickedTiles = document.querySelectorAll(
-      ".buttonTile:not(.selected)",
+  if (this.classList.contains("selected")) {
+    this.classList.remove("selected");
+    const index = state.selected.findIndex(
+      (item) => item.innerText === this.innerText,
     );
-    for (tile of unClickedTiles) {
-      tile.disabled = true;
+    if (index !== -1) {
+      setState({ selected: state.selected.filter((_, i) => i !== index) });
     }
   } else {
-    // Make all in play tiles clickable again
-    allTiles.forEach((tile) => {
-      tile.disabled = false;
-    });
+    setState({ selected: [...state.selected, this] });
+    this.classList.add("selected");
   }
-  if (selected.length === 4) {
-    submitButton.classList.add("solid");
-    submitButton.disabled = false;
-  } else {
-    submitButton.classList.remove("solid");
-    submitButton.disabled = true;
-  }
-  deselectButton.disabled = selected.length === 0;
   this.classList.remove("isHeld");
 }
 
 function tilePress() {
-  if (this.classList.contains("selected")) {
-    this.classList.remove("selected");
-    const index = selected.findIndex(
-      (item) => item.innerText === this.innerText,
-    );
-    if (index !== -1) {
-      selected.splice(index, 1);
-    }
-  } else {
-    selected.push(this);
-    this.classList.add("selected");
-  }
   this.classList.add("isHeld");
 }
 
@@ -209,11 +219,11 @@ async function showPopupMessage(text) {
 async function submit() {
   submitButton.disabled = true;
   // how many of the selected element match on of the groups
-  selectedAnswers = selected.map((tile) => tile.innerText);
+  selectedAnswers = state.selected.map((tile) => tile.innerText);
   // If we've already tried this answer, notify and return early
-  for (let i = 0; i < attemptedAnswers.length; i++) {
+  for (let i = 0; i < state.attemptedAnswers.length; i++) {
     const numDifferingElements = new Set(selectedAnswers).difference(
-      new Set(attemptedAnswers[i]),
+      new Set(state.attemptedAnswers[i]),
     ).size;
     if (numDifferingElements === 0) {
       showPopupMessage("Already guessed!");
@@ -222,12 +232,11 @@ async function submit() {
   }
 
   // Bounce the selected tiles
-  for (const tile of selected) {
+  for (const tile of state.selected) {
     await bounceTile(tile);
   }
   await sleep(500);
-
-  attemptedAnswers.push(selectedAnswers);
+  setState({ attemptedAnswers: [...state.attemptedAnswers, selectedAnswers] });
   for (let i = 0; i < data.groups.length; i++) {
     const numDifferingElements = new Set(selectedAnswers).difference(
       new Set(data.groups[i].answers),
@@ -235,18 +244,20 @@ async function submit() {
     if (numDifferingElements === 0) {
       moveSuccesfulAnswer(data.groups[i]);
       return;
-    } else if (lives === 1) {
+    } else if (state.lives === 1) {
       showPopupMessage("Next time...");
     } else if (numDifferingElements === 1) {
       showPopupMessage("One away...");
     }
   }
   // Shake wrong answer
-  for (const tile of selected) {
+  for (const tile of state.selected) {
     shakeTile(tile);
   }
-  lives--;
-  livesSpan.removeChild(livesSpan.firstElementChild);
+  setState({
+    lives: state.lives - 1,
+  });
+  // livesSpan.removeChild(livesSpan.firstElementChild);
   submitButton.classList.remove("solid");
   if (lives === 0) {
     puzzleLost();
@@ -261,7 +272,7 @@ function puzzleLost() {
 
 async function moveSuccesfulAnswer(answerGroup) {
   // Find tiles to move. I.e. selected tiles that aren't in the correct row
-  const tilesToMove = selected.filter((tile) => {
+  const tilesToMove = state.selected.filter((tile) => {
     const index = [...tile.parentElement.parentElement.children].indexOf(
       tile.parentElement,
     );
@@ -294,7 +305,7 @@ async function moveSuccesfulAnswer(answerGroup) {
   categoryContainer.append(categoryAnswers);
 
   // Delete the completed tiles
-  selected.forEach((tile) => {
+  state.selected.forEach((tile) => {
     tile.parentElement.remove();
   });
   // Prepend to the tilegroup
@@ -308,13 +319,14 @@ async function moveSuccesfulAnswer(answerGroup) {
   allTiles = document.querySelectorAll(".buttonTile");
   currentRow++;
   deselectAll();
+  setState({ correctGuesses: state.correctGuesses + 1 });
 }
 
 function deselectAll() {
-  selected.forEach((tile) => {
+  state.selected.forEach((tile) => {
     tile.classList.remove("selected");
   });
-  selected.length = 0;
+  state.selected.length = 0;
   submitButton.disabled = true;
   submitButton.classList.remove("available");
   deselectButton.disabled = true;

@@ -48,10 +48,11 @@ hr {
 }
 
 /* Class added by JS to hide the splash screen */
-#splash.hidden {
+.hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  display: none !important;
 }
 
 #splashDate {
@@ -77,12 +78,6 @@ hr {
   transition:
     opacity 0.6s ease,
     visibility 0.6s ease;
-}
-/* Class added by JS to hide the splash screen */
-#resultsPage.hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
 }
 .resultsTop {
   display: flex;
@@ -230,9 +225,9 @@ hr {
 .popup.display {
   display: block !important;
 }
-#resultsButton {
+/* #resultsButton {
   display: none;
-}
+} */
 
 .resultsTop a {
   cursor: pointer;
