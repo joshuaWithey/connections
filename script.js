@@ -1,7 +1,7 @@
 const MOVEMENT_TIMING = 1000;
 const BOUNCE_TIMING = 200;
 const SHAKE_TIMING = 500;
-const SHUFFLE_FADE_TIMING = 200;
+const SHUFFLE_FADE_TIMING = 300;
 const POPUP_FADE_TIMING = 300;
 const POPUP_TIMING = 2000;
 
@@ -28,6 +28,20 @@ const state = {
   solved: false,
   selected: [],
   currentRow: 0,
+  correctAnswers: [],
+  // tileOptions: [
+  //   ...data.groups[0].answers,
+  //   ...data.groups[1].answers,
+  //   ...data.groups[2].answers,
+  //   ...data.groups[3].answers,
+  // ],
+  tileOptions: getRandomPermutation([
+    ...data.groups[0].answers,
+    ...data.groups[1].answers,
+    ...data.groups[2].answers,
+    ...data.groups[3].answers,
+  ]),
+  submitButtonBlocked: false,
 };
 
 function setState(newState) {
@@ -35,33 +49,9 @@ function setState(newState) {
   renderPage();
 }
 
-// Combine all answers and permutate
-const combinedAnswers = [
-  ...data.groups[0].answers,
-  ...data.groups[1].answers,
-  ...data.groups[2].answers,
-  ...data.groups[3].answers,
-];
-
-const shuffledAnswers = getRandomPermutation(combinedAnswers);
+// const shuffledAnswers = getRandomPermutation(combinedAnswers);
 
 const tileGroup = document.querySelector(".tileGroup");
-
-combinedAnswers.forEach((answer, index) => {
-  const buttonContainer = document.createElement("div");
-  buttonContainer.classList.add("buttonContainer");
-  const button = document.createElement("button");
-  button.classList.add("buttonTile");
-  button.id = `tile_${index}`;
-  button.addEventListener("pointerup", tileRelease);
-  button.addEventListener("pointerdown", tilePress);
-  const buttonText = document.createElement("span");
-  buttonText.classList.add("tileText");
-  buttonText.innerHTML = answer;
-  button.append(buttonText);
-  buttonContainer.append(button);
-  tileGroup.append(buttonContainer);
-});
 
 const splashPage = document.getElementById("splash");
 const resultsPage = document.getElementById("resultsPage");
@@ -70,7 +60,6 @@ const submitButton = document.getElementById("submitButton");
 const deselectButton = document.getElementById("deselectButton");
 const resultsButton = document.getElementById("resultsButton");
 const popup = document.getElementById("popup");
-let allTiles = document.querySelectorAll(".buttonTile");
 const mistakesGroup = document.getElementById("mistakesGroup");
 const splashH2 = document.getElementById("splashH2");
 
@@ -83,6 +72,48 @@ const lifeDotTemplate = `
 `;
 
 function renderPage() {
+  // Draw the guessed categories
+  tileGroup.replaceChildren();
+  state.correctAnswers.forEach((answerGroup, index) => {
+    const categoryContainer = document.createElement("div");
+    categoryContainer.classList.add(answerGroup.color);
+    categoryContainer.classList.add("categoryContainer");
+    // categoryContainer.style.height = `${allTiles[0].offsetHeight - 5}px`;
+    const categoryText = document.createElement("p");
+    categoryText.innerHTML = answerGroup.name.toUpperCase();
+    categoryText.classList.add("categoryHeading");
+    categoryContainer.append(categoryText);
+    const categoryAnswers = document.createElement("p");
+    categoryAnswers.innerHTML = `${answerGroup.answers[0].toUpperCase()}, ${answerGroup.answers[1].toUpperCase()}, ${answerGroup.answers[2].toUpperCase()}, ${answerGroup.answers[3].toUpperCase()}`;
+    categoryAnswers.classList.add("categoryAnswers");
+    categoryContainer.append(categoryAnswers);
+    tileGroup.append(categoryContainer);
+    if (!answerGroup.animated) {
+      answerGroup.animated = true;
+      animateCategory(categoryContainer);
+    }
+  });
+
+  // Draw the currently available options
+  state.tileOptions.forEach((answer, index) => {
+    const buttonContainer = document.createElement("div");
+    buttonContainer.classList.add("buttonContainer");
+    const button = document.createElement("button");
+    button.classList.add("buttonTile");
+    button.classList.toggle("selected", state.selected.includes(answer));
+    button.disabled =
+      state.selected.length === 4 && !state.selected.includes(answer);
+    button.id = `tile_${index}`;
+    button.addEventListener("pointerup", tileRelease);
+    button.addEventListener("pointerdown", tilePress);
+    const buttonText = document.createElement("span");
+    buttonText.classList.add("tileText");
+    buttonText.innerHTML = answer;
+    button.append(buttonText);
+    buttonContainer.append(button);
+    tileGroup.append(buttonContainer);
+  });
+
   if (state.correctGuesses !== 0) {
     splashH2.innerText = `You have ${state.correctGuesses}/4 categories. Keep going!`;
   }
@@ -100,22 +131,12 @@ function renderPage() {
     "hidden",
     !(state.lives === 0 || state.solved),
   );
-  if (state.selected.length === 4) {
-    // Get all elements that aren't selected and make them non clickable
-    const unClickedTiles = document.querySelectorAll(
-      ".buttonTile:not(.selected)",
-    );
-    for (tile of unClickedTiles) {
-      tile.disabled = true;
-    }
-  } else {
-    // Make all in play tiles clickable again
-    allTiles.forEach((tile) => {
-      tile.disabled = false;
-    });
-  }
-  submitButton.classList.toggle("solid", state.selected.length === 4);
-  submitButton.disabled = state.selected.length !== 4;
+  submitButton.classList.toggle(
+    "solid",
+    state.selected.length === 4 && !state.submitButtonBlocked,
+  );
+  submitButton.disabled =
+    state.selected.length !== 4 || state.submitButtonBlocked;
   deselectButton.disabled = state.selected.length === 0;
 }
 renderPage();
@@ -135,22 +156,19 @@ function showResults() {
 }
 
 function tileRelease() {
-  if (this.classList.contains("selected")) {
-    this.classList.remove("selected");
-    const index = state.selected.findIndex(
-      (item) => item.innerText === this.innerText,
-    );
-    if (index !== -1) {
-      setState({ selected: state.selected.filter((_, i) => i !== index) });
-    }
+  if (this.disabled) return;
+  setState({ submitButtonBlocked: false });
+  const tileText = this.children[0].innerHTML;
+  if (state.selected.includes(tileText)) {
+    setState({ selected: state.selected.filter((x) => x != tileText) });
   } else {
-    setState({ selected: [...state.selected, this] });
-    this.classList.add("selected");
+    setState({ selected: [...state.selected, tileText] });
   }
   this.classList.remove("isHeld");
 }
 
 function tilePress() {
+  if (this.disabled) return;
   this.classList.add("isHeld");
 }
 
@@ -217,12 +235,11 @@ async function showPopupMessage(text) {
 }
 
 async function submit() {
-  submitButton.disabled = true;
+  setState({ submitButtonBlocked: true });
   // how many of the selected element match on of the groups
-  selectedAnswers = state.selected.map((tile) => tile.innerText);
   // If we've already tried this answer, notify and return early
   for (let i = 0; i < state.attemptedAnswers.length; i++) {
-    const numDifferingElements = new Set(selectedAnswers).difference(
+    const numDifferingElements = new Set(state.selected).difference(
       new Set(state.attemptedAnswers[i]),
     ).size;
     if (numDifferingElements === 0) {
@@ -232,13 +249,13 @@ async function submit() {
   }
 
   // Bounce the selected tiles
-  for (const tile of state.selected) {
+  const selectedTiles = document.querySelectorAll(".buttonTile.selected");
+  for (const tile of selectedTiles) {
     await bounceTile(tile);
   }
   await sleep(500);
-  setState({ attemptedAnswers: [...state.attemptedAnswers, selectedAnswers] });
   for (let i = 0; i < data.groups.length; i++) {
-    const numDifferingElements = new Set(selectedAnswers).difference(
+    const numDifferingElements = new Set(state.selected).difference(
       new Set(data.groups[i].answers),
     ).size;
     if (numDifferingElements === 0) {
@@ -251,14 +268,17 @@ async function submit() {
     }
   }
   // Shake wrong answer
-  for (const tile of state.selected) {
+  for (const tile of selectedTiles) {
     shakeTile(tile);
   }
-  setState({
-    lives: state.lives - 1,
-  });
-  // livesSpan.removeChild(livesSpan.firstElementChild);
+  setTimeout(() => {
+    setState({
+      attemptedAnswers: [...state.attemptedAnswers, state.selected],
+      lives: state.lives - 1,
+    });
+  }, SHAKE_TIMING);
   submitButton.classList.remove("solid");
+
   if (lives === 0) {
     puzzleLost();
   }
@@ -271,78 +291,59 @@ function puzzleLost() {
 }
 
 async function moveSuccesfulAnswer(answerGroup) {
-  // Find tiles to move. I.e. selected tiles that aren't in the correct row
-  const tilesToMove = state.selected.filter((tile) => {
-    const index = [...tile.parentElement.parentElement.children].indexOf(
-      tile.parentElement,
-    );
-
-    return index > 3 + currentRow;
-  });
-  const totalTiles = document.querySelectorAll(".buttonTile");
-  const tilesInRow = Array.from(totalTiles).slice(0, 4);
-  const emptySpaces = tilesInRow.filter(
-    (tile) => !tile.classList.contains("selected"),
+  const itemsToMove = state.selected.filter(
+    (x) => state.tileOptions.indexOf(x) > 3,
   );
-  const animations = [];
-  for (let i = 0; i < tilesToMove.length; i++) {
-    animations.push(swapElementsAnimated(tilesToMove[i], emptySpaces[i]));
-  }
+
+  // Find unselected words currently in row 1
+  const emptyItemSpaces = state.tileOptions.filter(
+    (item, index) => index < 4 && !state.selected.includes(item),
+  );
+
+  // swap them in the array
+  const updatedTileOptions = state.tileOptions.map((item) => {
+    const emptyIdx = emptyItemSpaces.indexOf(item);
+    if (emptyIdx !== -1) return itemsToMove[emptyIdx];
+
+    const moveIdx = itemsToMove.indexOf(item);
+    if (moveIdx !== -1) return emptyItemSpaces[moveIdx];
+
+    return item;
+  });
+
+  // get DOM buttons in the EXACT same order as itemsToMove and emptyItemSpaces
+  const allTiles = [...document.querySelectorAll(".buttonTile")];
+  const tilesToMove = itemsToMove.map((word) =>
+    allTiles.find((tile) => tile.textContent.trim() === word),
+  );
+  const emptySpaces = emptyItemSpaces.map((word) =>
+    allTiles.find((tile) => tile.textContent.trim() === word),
+  );
+
+  const animations = tilesToMove.map((tile, i) =>
+    swapElementsAnimated(tile, emptySpaces[i]),
+  );
   await Promise.all(animations);
 
-  // Add new div with category
-  const categoryContainer = document.createElement("div");
-  categoryContainer.classList.add(answerGroup.color);
-  categoryContainer.classList.add("categoryContainer");
-  categoryContainer.style.height = `${allTiles[0].offsetHeight - 5}px`;
-  const categoryText = document.createElement("p");
-  categoryText.innerHTML = answerGroup.name.toUpperCase();
-  categoryText.classList.add("categoryHeading");
-  categoryContainer.append(categoryText);
-  const categoryAnswers = document.createElement("p");
-  categoryAnswers.innerHTML = `${answerGroup.answers[0].toUpperCase()}, ${answerGroup.answers[1].toUpperCase()}, ${answerGroup.answers[2].toUpperCase()}, ${answerGroup.answers[3].toUpperCase()}`;
-  categoryAnswers.classList.add("categoryAnswers");
-  categoryContainer.append(categoryAnswers);
-
-  // Delete the completed tiles
-  state.selected.forEach((tile) => {
-    tile.parentElement.remove();
+  setState({
+    correctAnswers: [
+      ...state.correctAnswers,
+      { ...answerGroup, animated: false },
+    ],
+    tileOptions: updatedTileOptions.filter((x) => !state.selected.includes(x)),
+    selected: [],
+    correctGuesses: state.correctGuesses + 1,
   });
-  // Prepend to the tilegroup
-  tileGroup.insertBefore(
-    categoryContainer,
-    tileGroup.children[currentRow] || null,
-  );
-  //   Animate
-  await animateCategory(categoryContainer);
-
-  allTiles = document.querySelectorAll(".buttonTile");
-  currentRow++;
-  deselectAll();
-  setState({ correctGuesses: state.correctGuesses + 1 });
 }
 
 function deselectAll() {
-  state.selected.forEach((tile) => {
-    tile.classList.remove("selected");
-  });
-  state.selected.length = 0;
-  submitButton.disabled = true;
-  submitButton.classList.remove("available");
-  deselectButton.disabled = true;
-  enableAll();
-}
-
-function enableAll() {
-  allTiles.forEach((tile) => (tile.disabled = false));
+  setState({ selected: [] });
 }
 
 async function shuffle() {
   shuffleButton.disabled = true;
-  const newLayout = getRandomPermutation(allTiles);
-  for (let i = 0; i < allTiles.length; i++) {
-    swapElements(allTiles[i], newLayout[i]);
-  }
+  setState({ tileOptions: getRandomPermutation(state.tileOptions) });
+  const allTiles = document.querySelectorAll(".buttonTile");
   for (let i = 0; i < allTiles.length; i++) {
     const innerText = allTiles[i].children[0];
     innerText.animate([{ opacity: 0 }, { opacity: 1 }], {

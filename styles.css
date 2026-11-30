@@ -135,7 +135,9 @@ hr {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  aspect-ratio: 9/1;
 }
+
 .categoryContainer p {
   margin: 0;
 }
@@ -240,5 +242,8 @@ hr {
   .controlButtons .controlButton {
     margin-inline: 2px;
     min-width: 5.5em;
+  }
+  .categoryContainer {
+    aspect-ratio: 4.3/1;
   }
 }
