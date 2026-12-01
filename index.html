@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Connections</title>
+    <title>Zonnections</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,24 +14,26 @@
   </head>
   <body>
     <main>
+      <div class="popupContainer">
+        <p id="popup" class="popup"></p>
+      </div>
       <div id="splash">
-        <h1>Connections</h1>
-        <h2 id="splashH2">Group words that share a common threads.</h2>
-        <button
-          class="controlButton solid"
-          id="playButton"
-          onClick="startPuzzle()"
-        >
-          Play
-        </button>
-        <span id="splashDate">December 8, 2026</span>
-        <span id="splashNumber">No. 1</span>
-        <span id="splashAuthor">By Joshua Withey</span>
+        <div class="splashDiv">
+          <h1 id="splashH1">Zonnections</h1>
+          <h2 id="splashH2">Group words that share a common threads.</h2>
+          <button
+            class="controlButton solid"
+            id="playButton"
+            onClick="startPuzzle()"
+          >
+            Play
+          </button>
+          <span id="splashDate">December 8, 2026</span>
+          <span id="splashNumber">No. 1</span>
+          <span id="splashAuthor">By Joshua Withey</span>
+        </div>
       </div>
       <div id="puzzlePage">
-        <div class="popupContainer">
-          <p id="popup" class="popup">TEMP</p>
-        </div>
         <p class="blurb">Create four groups of four!</p>
         <div class="tileGroup"></div>
         <div id="mistakesGroup">
@@ -71,7 +73,7 @@
           <a onclick="backToPuzzle()">Back to puzzle &times;</a>
         </div>
         <div class="resultsBottom">
-          <h1 id="resultsH1">Great!</h1>
+          <h1 id="resultsH1">Happy Birthday Zarzy!</h1>
           <hr />
           <div id="resultsTable"></div>
           <button class="controlButton solid" onclick="share()">

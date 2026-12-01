@@ -4,6 +4,7 @@ const SHAKE_TIMING = 500;
 const SHUFFLE_FADE_TIMING = 300;
 const POPUP_FADE_TIMING = 300;
 const POPUP_TIMING = 2000;
+const CATEGORY_TIMING = 500;
 
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -14,46 +15,46 @@ const data = {
   author: "Joshua Withey",
   puzzleNumber: 1,
   groups: [
-    { name: "test", answers: ["1", "2", "3", "4"], color: "green" },
-    { name: "test2", answers: ["5", "6", "7", "8"], color: "yellow" },
-    { name: "test3", answers: ["9", "10", "11", "12"], color: "blue" },
-    { name: "test4", answers: ["13", "14", "15", "16"], color: "purple" },
+    { name: "test", answers: ["1", "2", "3", "4"], colour: "green" },
+    { name: "test2", answers: ["5", "6", "7", "8"], colour: "yellow" },
+    { name: "test3", answers: ["9", "10", "11", "12"], colour: "blue" },
+    { name: "test4", answers: ["13", "14", "15", "16"], colour: "purple" },
   ],
 };
 
+const previouslyCorrectAnswers =
+  JSON.parse(localStorage.getItem("correctAnswers")) ?? [];
 const state = {
-  lives: 4,
-  correctGuesses: 0,
-  attemptedAnswers: [],
-  solved: false,
+  lives: Number(localStorage.getItem("lives") ?? 4),
+  attemptedAnswers: JSON.parse(localStorage.getItem("attemptedAnswers")) ?? [],
+  solved: JSON.parse(localStorage.getItem("solved")) ?? false,
+  correctAnswers: previouslyCorrectAnswers,
   selected: [],
-  currentRow: 0,
-  correctAnswers: [],
-  // tileOptions: [
-  //   ...data.groups[0].answers,
-  //   ...data.groups[1].answers,
-  //   ...data.groups[2].answers,
-  //   ...data.groups[3].answers,
-  // ],
-  tileOptions: getRandomPermutation([
-    ...data.groups[0].answers,
-    ...data.groups[1].answers,
-    ...data.groups[2].answers,
-    ...data.groups[3].answers,
-  ]),
+  tileOptions: getRandomPermutation(
+    data.groups
+      .flatMap((x) => x.answers)
+      .filter(
+        (x) => !previouslyCorrectAnswers.flatMap((a) => a.answers).includes(x),
+      ),
+  ),
   submitButtonBlocked: false,
 };
 
 function setState(newState) {
   Object.assign(state, newState);
+  localStorage.setItem("lives", state.lives);
+  localStorage.setItem(
+    "attemptedAnswers",
+    JSON.stringify(state.attemptedAnswers),
+  );
+  localStorage.setItem("correctAnswers", JSON.stringify(state.correctAnswers));
+  localStorage.setItem("solved", JSON.stringify(state.solved));
   renderPage();
 }
 
-// const shuffledAnswers = getRandomPermutation(combinedAnswers);
-
 const tileGroup = document.querySelector(".tileGroup");
-
 const splashPage = document.getElementById("splash");
+const playButton = document.getElementById("playButton");
 const resultsPage = document.getElementById("resultsPage");
 const shuffleButton = document.getElementById("shuffleButton");
 const submitButton = document.getElementById("submitButton");
@@ -61,9 +62,11 @@ const deselectButton = document.getElementById("deselectButton");
 const resultsButton = document.getElementById("resultsButton");
 const popup = document.getElementById("popup");
 const mistakesGroup = document.getElementById("mistakesGroup");
+const splashH1 = document.getElementById("splashH1");
 const splashH2 = document.getElementById("splashH2");
-
 const livesSpan = document.getElementById("lives");
+const resultsTable = document.getElementById("resultsTable");
+const resultsH1 = document.getElementById("resultsH1");
 
 const lifeDotTemplate = `
   <svg width="15" height="10" aria-hidden="true">
@@ -72,13 +75,33 @@ const lifeDotTemplate = `
 `;
 
 function renderPage() {
+  // const solved = state.correctAnswers.length === 4;
+  const solved = state.solved;
+  // Draw the splash page
+  if (solved) {
+    splashH1.innerHTML = "Nice work!";
+    splashH2.innerHTML = "Great job on today's puzzle!";
+    playButton.innerHTML = "Admire puzzle";
+  }
+  if (state.lives === 0) {
+    splashH2.innerHTML = "You're out of guesses.";
+    playButton.innerHTML = "Admire puzzle";
+  }
+  if (
+    state.correctAnswers.length > 0 &&
+    state.correctAnswers.length < 4 &&
+    state.lives !== 0
+  ) {
+    splashH2.innerText = `You have ${state.correctAnswers.length}/4 categories. Keep going!`;
+    playButton.innerHTML = "Continue";
+  }
+
   // Draw the guessed categories
   tileGroup.replaceChildren();
-  state.correctAnswers.forEach((answerGroup, index) => {
+  state.correctAnswers.forEach((answerGroup) => {
     const categoryContainer = document.createElement("div");
-    categoryContainer.classList.add(answerGroup.color);
+    categoryContainer.classList.add(answerGroup.colour);
     categoryContainer.classList.add("categoryContainer");
-    // categoryContainer.style.height = `${allTiles[0].offsetHeight - 5}px`;
     const categoryText = document.createElement("p");
     categoryText.innerHTML = answerGroup.name.toUpperCase();
     categoryText.classList.add("categoryHeading");
@@ -113,23 +136,19 @@ function renderPage() {
     buttonContainer.append(button);
     tileGroup.append(buttonContainer);
   });
-
-  if (state.correctGuesses !== 0) {
-    splashH2.innerText = `You have ${state.correctGuesses}/4 categories. Keep going!`;
-  }
   // Lives
   livesSpan.innerHTML = Array.from(
     { length: state.lives },
     () => lifeDotTemplate,
   ).join("");
   // Buttons
-  shuffleButton.classList.toggle("hidden", state.lives === 0 || state.solved);
-  submitButton.classList.toggle("hidden", state.lives === 0 || state.solved);
-  deselectButton.classList.toggle("hidden", state.lives === 0 || state.solved);
-  mistakesGroup.classList.toggle("hidden", state.lives === 0 || state.solved);
+  shuffleButton.classList.toggle("hiddenButton", state.lives === 0 || solved);
+  submitButton.classList.toggle("hiddenButton", state.lives === 0 || solved);
+  deselectButton.classList.toggle("hiddenButton", state.lives === 0 || solved);
+  mistakesGroup.classList.toggle("hiddenButton", state.lives === 0 || solved);
   resultsButton.classList.toggle(
-    "hidden",
-    !(state.lives === 0 || state.solved),
+    "hiddenButton",
+    !(state.lives === 0 || solved),
   );
   submitButton.classList.toggle(
     "solid",
@@ -138,6 +157,21 @@ function renderPage() {
   submitButton.disabled =
     state.selected.length !== 4 || state.submitButtonBlocked;
   deselectButton.disabled = state.selected.length === 0;
+
+  // Draw results table
+  resultsTable.replaceChildren();
+  for (let i = 0; i < state.attemptedAnswers.length; i++) {
+    for (let j = 0; j < state.attemptedAnswers[i].length; j++) {
+      // Find the colour associated with the guess
+      const guess = state.attemptedAnswers[i][j];
+      const colour = data.groups.find((group) =>
+        group.answers.includes(guess),
+      ).colour;
+      const colourDiv = document.createElement("div");
+      colourDiv.classList.add(colour, "resultsCell");
+      resultsTable.append(colourDiv);
+    }
+  }
 }
 renderPage();
 
@@ -194,13 +228,14 @@ async function animateCategory(category) {
       { opacity: 1, transform: "scale(1)" }, // Ending state (normal)
     ],
     {
-      duration: 500,
+      duration: CATEGORY_TIMING,
       easing: "ease-out",
     },
   );
 }
 
 function shakeTile(tile) {
+  tile.classList.add("shaking");
   tile.animate(
     [
       { transform: "translateX(0px)" },
@@ -276,18 +311,46 @@ async function submit() {
       attemptedAnswers: [...state.attemptedAnswers, state.selected],
       lives: state.lives - 1,
     });
+    if (state.lives === 0) {
+      puzzleLost();
+    }
   }, SHAKE_TIMING);
   submitButton.classList.remove("solid");
-
-  if (lives === 0) {
-    puzzleLost();
-  }
 }
 
-function puzzleLost() {
-  console.log("You lost");
-  // Hide buttons
+async function puzzleLost() {
+  // set selected to 0
   // Move the correct answers
+  // Compute what answer groups haven't been solved
+  const unmovedAnswers = data.groups.filter(
+    (x) => !state.correctAnswers.flatMap((y) => y.name).includes(x.name),
+  );
+  await sleep(500);
+  setState({ selected: [] });
+  await sleep(500);
+  for (let i = 0; i < unmovedAnswers.length; i++) {
+    moveUnsuccesfulAnswer(unmovedAnswers[i]);
+    await sleep(CATEGORY_TIMING + MOVEMENT_TIMING);
+  }
+  resultsPage.classList.remove("hidden");
+}
+
+function resetPuzzle() {
+  setState({
+    lives: 4,
+    attemptedAnswers: [],
+    selected: [],
+    correctAnswers: [],
+    tileOptions: getRandomPermutation([
+      ...data.groups[0].answers,
+      ...data.groups[1].answers,
+      ...data.groups[2].answers,
+      ...data.groups[3].answers,
+    ]),
+    submitButtonBlocked: false,
+    solved: false,
+  });
+  resultsPage.classList.add("hidden");
 }
 
 async function moveSuccesfulAnswer(answerGroup) {
@@ -331,9 +394,109 @@ async function moveSuccesfulAnswer(answerGroup) {
       { ...answerGroup, animated: false },
     ],
     tileOptions: updatedTileOptions.filter((x) => !state.selected.includes(x)),
+    attemptedAnswers: [...state.attemptedAnswers, state.selected],
     selected: [],
-    correctGuesses: state.correctGuesses + 1,
   });
+  if (state.correctAnswers.length === 4) {
+    setState({ solved: true });
+    await sleep(1000);
+    resultsPage.classList.remove("hidden");
+  }
+}
+
+async function moveUnsuccesfulAnswer(answerGroup) {
+  const itemsToMove = answerGroup.answers.filter(
+    (x) => state.tileOptions.indexOf(x) > 3,
+  );
+
+  // Find unselected words currently in row 1
+  const emptyItemSpaces = state.tileOptions.filter(
+    (item, index) => index < 4 && !answerGroup.answers.includes(item),
+  );
+
+  // swap them in the array
+  const updatedTileOptions = state.tileOptions.map((item) => {
+    const emptyIdx = emptyItemSpaces.indexOf(item);
+    if (emptyIdx !== -1) return itemsToMove[emptyIdx];
+
+    const moveIdx = itemsToMove.indexOf(item);
+    if (moveIdx !== -1) return emptyItemSpaces[moveIdx];
+
+    return item;
+  });
+
+  // get DOM buttons in the EXACT same order as itemsToMove and emptyItemSpaces
+  const allTiles = [...document.querySelectorAll(".buttonTile")];
+  const tilesToMove = itemsToMove.map((word) =>
+    allTiles.find((tile) => tile.textContent.trim() === word),
+  );
+  const emptySpaces = emptyItemSpaces.map((word) =>
+    allTiles.find((tile) => tile.textContent.trim() === word),
+  );
+
+  const animations = tilesToMove.map((tile, i) =>
+    swapElementsAnimated(tile, emptySpaces[i]),
+  );
+  await Promise.all(animations);
+
+  setState({
+    correctAnswers: [
+      ...state.correctAnswers,
+      { ...answerGroup, animated: false },
+    ],
+    tileOptions: updatedTileOptions.filter(
+      (x) => !answerGroup.answers.includes(x),
+    ),
+  });
+}
+
+async function share() {
+  try {
+    let output = `${data.puzzleDate}\nZonnections #${data.puzzleNumber}\n`;
+    for (let i = 0; i < state.attemptedAnswers.length; i++) {
+      let row = "";
+      for (let j = 0; j < state.attemptedAnswers[i].length; j++) {
+        // Find the colour associated with the guess
+        const guess = state.attemptedAnswers[i][j];
+        const colour = data.groups.find((group) =>
+          group.answers.includes(guess),
+        ).colour;
+        let text = "";
+        switch (colour) {
+          case "yellow":
+            text = "🟨";
+            break;
+          case "blue":
+            text = "🟦";
+            break;
+          case "green":
+            text = "🟩";
+            break;
+          case "purple":
+            text = "🟪";
+            break;
+        }
+        row += text;
+      }
+      output += `${row}\n`;
+    }
+    const url = window.location.href;
+
+    const htmlGrid = output.replace(/\n/g, "<br>");
+    const htmlContent = `<div>${htmlGrid}<a href="${url}">${url}</a></div>`;
+
+    const plainTextContent = `${output}${url}`;
+
+    const clipboardItem = new ClipboardItem({
+      "text/html": new Blob([htmlContent], { type: "text/html" }),
+      "text/plain": new Blob([plainTextContent], { type: "text/plain" }),
+    });
+
+    await navigator.clipboard.write([clipboardItem]);
+    showPopupMessage("Copied to clipboard");
+  } catch (err) {
+    console.error("Failed to copy text:", err);
+  }
 }
 
 function deselectAll() {
@@ -380,7 +543,7 @@ function swapElements(el1, el2) {
 }
 
 function swapElementsAnimated(el1, el2) {
-  // 1. FIRST: Record the starting positions of both buttons
+  // Record the starting positions of both buttons
   const rectA = el1.getBoundingClientRect();
   const rectB = el2.getBoundingClientRect();
 
@@ -390,14 +553,14 @@ function swapElementsAnimated(el1, el2) {
   const newRectA = el1.getBoundingClientRect();
   const newRectB = el2.getBoundingClientRect();
 
-  // 3. INVERT: Calculate the distance each button moved
+  // Calculate the distance each button moved
   const deltaXA = rectA.left - newRectA.left;
   const deltaYA = rectA.top - newRectA.top;
 
   const deltaXB = rectB.left - newRectB.left;
   const deltaYB = rectB.top - newRectB.top;
 
-  // 4. PLAY: Animate from their old coordinates to their new coordinates
+  // Animate from their old coordinates to their new coordinates
   const timing = {
     duration: MOVEMENT_TIMING,
     easing: "cubic-bezier(0.22, 1, 0.36, 1)", // Smooth deceleration
