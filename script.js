@@ -151,6 +151,10 @@ function renderPage() {
     button.append(buttonText);
     buttonContainer.append(button);
     tileGroup.append(buttonContainer);
+    console.log(buttonText.scrollWidth, button.clientWidth);
+    if (buttonText.scrollWidth > button.clientWidth - 10) {
+      buttonText.style.fontSize = "0.7em";
+    }
   });
   // Lives
   livesSpan.innerHTML = Array.from(
