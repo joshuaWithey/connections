@@ -10,6 +10,19 @@ const svgNS = "http://www.w3.org/2000/svg";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const container = document.querySelector("#resultsPage");
+const fireworks = new Fireworks.default(container, {
+  autoresize: true,
+  intensity: 20,
+  hue: { min: 0, max: 360 },
+  mouse: {
+    click: true,
+    move: false,
+    max: 3,
+  },
+});
+fireworks.start();
+
 const data = {
   puzzleDate: "08/12/2026",
   author: "Joshua Withey",
@@ -151,7 +164,6 @@ function renderPage() {
     button.append(buttonText);
     buttonContainer.append(button);
     tileGroup.append(buttonContainer);
-    console.log(buttonText.scrollWidth, button.clientWidth);
     if (buttonText.scrollWidth > button.clientWidth - 10) {
       buttonText.style.fontSize = "0.7em";
     }
