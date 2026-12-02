@@ -414,8 +414,9 @@ async function moveSuccesfulAnswer(answerGroup) {
     selected: [],
   });
   if (state.correctAnswers.length === 4) {
+    await sleep(CATEGORY_TIMING);
     setState({ solved: true });
-    await sleep(1000);
+    await sleep(1500);
     resultsPage.classList.remove("hidden");
   }
 }
