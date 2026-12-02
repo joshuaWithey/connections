@@ -15,10 +15,26 @@ const data = {
   author: "Joshua Withey",
   puzzleNumber: 1,
   groups: [
-    { name: "test", answers: ["1", "2", "3", "4"], colour: "green" },
-    { name: "test2", answers: ["5", "6", "7", "8"], colour: "yellow" },
-    { name: "test3", answers: ["9", "10", "11", "12"], colour: "blue" },
-    { name: "test4", answers: ["13", "14", "15", "16"], colour: "purple" },
+    {
+      name: "First word in Glee songs",
+      answers: ["Gold", "Empire", "Paradise", "Jessie's"],
+      colour: "green",
+    },
+    {
+      name: "Survivor Winners",
+      answers: ["George", "Hayley", "Parvati", "David"],
+      colour: "yellow",
+    },
+    {
+      name: "Ending with 'Island'",
+      answers: ["Love", "FBoy", "Temptation", "Treasure"],
+      colour: "blue",
+    },
+    {
+      name: "Things you bury",
+      answers: ["Time Capsule", "Hatchet", "Bone", "Seed"],
+      colour: "purple",
+    },
   ],
 };
 
@@ -103,11 +119,11 @@ function renderPage() {
     categoryContainer.classList.add(answerGroup.colour);
     categoryContainer.classList.add("categoryContainer");
     const categoryText = document.createElement("p");
-    categoryText.innerHTML = answerGroup.name.toUpperCase();
+    categoryText.innerHTML = answerGroup.name;
     categoryText.classList.add("categoryHeading");
     categoryContainer.append(categoryText);
     const categoryAnswers = document.createElement("p");
-    categoryAnswers.innerHTML = `${answerGroup.answers[0].toUpperCase()}, ${answerGroup.answers[1].toUpperCase()}, ${answerGroup.answers[2].toUpperCase()}, ${answerGroup.answers[3].toUpperCase()}`;
+    categoryAnswers.innerHTML = `${answerGroup.answers[0]}, ${answerGroup.answers[1]}, ${answerGroup.answers[2]}, ${answerGroup.answers[3]}`;
     categoryAnswers.classList.add("categoryAnswers");
     categoryContainer.append(categoryAnswers);
     tileGroup.append(categoryContainer);

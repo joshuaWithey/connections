@@ -139,6 +139,7 @@ hr {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  text-transform: uppercase;
 }
 .buttonTile.isHeld {
   transform: scale(0.9);
@@ -161,6 +162,7 @@ hr {
   align-items: center;
   justify-content: center;
   aspect-ratio: 9/1;
+  text-transform: uppercase;
 }
 
 .categoryContainer p {
