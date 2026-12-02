@@ -456,43 +456,32 @@ async function share() {
     for (let i = 0; i < state.attemptedAnswers.length; i++) {
       let row = "";
       for (let j = 0; j < state.attemptedAnswers[i].length; j++) {
-        // Find the colour associated with the guess
         const guess = state.attemptedAnswers[i][j];
         const colour = data.groups.find((group) =>
           group.answers.includes(guess),
         ).colour;
-        let text = "";
         switch (colour) {
           case "yellow":
-            text = "🟨";
+            row += "🟨";
             break;
           case "blue":
-            text = "🟦";
+            row += "🟦";
             break;
           case "green":
-            text = "🟩";
+            row += "🟩";
             break;
           case "purple":
-            text = "🟪";
+            row += "🟪";
             break;
         }
-        row += text;
       }
       output += `${row}\n`;
     }
-    const url = window.location.href;
 
-    const htmlGrid = output.replace(/\n/g, "<br>");
-    const htmlContent = `<div>${htmlGrid}<a href="${url}">${url}</a></div>`;
+    const plainTextContent = `${output}${window.location.href}`;
 
-    const plainTextContent = `${output}${url}`;
+    await navigator.clipboard.writeText(plainTextContent);
 
-    const clipboardItem = new ClipboardItem({
-      "text/html": new Blob([htmlContent], { type: "text/html" }),
-      "text/plain": new Blob([plainTextContent], { type: "text/plain" }),
-    });
-
-    await navigator.clipboard.write([clipboardItem]);
     showPopupMessage("Copied to clipboard");
   } catch (err) {
     console.error("Failed to copy text:", err);
