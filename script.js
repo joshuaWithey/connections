@@ -21,7 +21,6 @@ const fireworks = new Fireworks.default(container, {
     max: 3,
   },
 });
-fireworks.start();
 
 const data = {
   puzzleDate: "08/12/2026",
@@ -113,8 +112,15 @@ function renderPage() {
     playButton.innerHTML = "Admire puzzle";
   }
   if (state.lives === 0) {
+    fireworks.stop();
     splashH2.innerHTML = "You're out of guesses.";
     playButton.innerHTML = "Admire puzzle";
+    resultsH1.innerHTML = "Better luck next time.";
+  } else {
+    fireworks.start();
+    setTimeout(() => {
+      resultsH1.innerHTML = "Happy Birthday Zarzy!";
+    }, 500);
   }
   if (
     state.correctAnswers.length > 0 &&
@@ -124,7 +130,6 @@ function renderPage() {
     splashH2.innerText = `You have ${state.correctAnswers.length}/4 categories. Keep going!`;
     playButton.innerHTML = "Continue";
   }
-
   // Draw the guessed categories
   tileGroup.replaceChildren();
   state.correctAnswers.forEach((answerGroup) => {
